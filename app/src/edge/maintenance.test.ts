@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onRequest } from '../../functions/_middleware';
 import { maintenancePage, readSiteStatus, type SiteStatus } from './maintenance';
 
-const OFFLINE: SiteStatus = { offline: true, messageBn: 'নতুন সার্ভার', messageEn: 'New server', until: null };
+const OFFLINE: SiteStatus = { offline: true, messageBn: '', messageEn: 'Moving to a new server.', until: null };
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,7 +40,10 @@ describe('maintenance middleware', () => {
       expect(response.headers.get('retry-after'), path).toBe('3600');
       expect(response.headers.get('cache-control'), path).toBe('no-store');
       expect(response.headers.get('x-frame-options'), path).toBe('DENY');
-      expect(await response.text(), path).toContain('নতুন সার্ভার');
+      expect(response.headers.get('cloudflare-cdn-cache-control'), path).toBe('no-store');
+      const html = await response.text();
+      expect(html, path).toContain('Scheduled maintenance');
+      expect(html, path).toContain('Moving to a new server.');
     }
     expect(ASSETS.seen).toEqual([]);
   });
@@ -98,11 +101,14 @@ describe('maintenance middleware', () => {
     expect(calls).toHaveLength(2);
   });
 
-  it('escapes the admin message and shows the return time in Dhaka time', () => {
-    const html = maintenancePage({ offline: true, messageBn: '<i>শীঘ্রই</i>', messageEn: 'a & b', until: '2026-12-08T12:00:00.000Z' });
+  it('shows only English: the admin message escaped, or the default, and the return time in Dhaka time', () => {
+    const html = maintenancePage({ offline: true, messageBn: 'বাংলা', messageEn: '<i>a & b</i>', until: '2026-12-08T12:00:00.000Z' });
+    const plain = maintenancePage({ offline: true, messageBn: '', messageEn: '', until: null });
 
-    expect(html).toContain('&lt;i&gt;শীঘ্রই&lt;/i&gt;');
-    expect(html).toContain('a &amp; b');
-    expect(html).toContain('18:00 (Dhaka)');
+    expect(html).toContain('&lt;i&gt;a &amp; b&lt;/i&gt;');
+    expect(html).not.toContain('বাংলা');
+    expect(html).toContain('18:00</strong> (Dhaka time)');
+    expect(plain).toContain('We are carrying out planned maintenance');
+    expect(plain).not.toContain('Expected to be back');
   });
 });
