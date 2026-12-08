@@ -56,6 +56,24 @@ describe('maintenance middleware', () => {
     }
   });
 
+  it('asks the API through the service binding when the Pages project has one, never by a same-zone URL', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('a same-zone fetch never reaches the Worker');
+    });
+    const asked: string[] = [];
+    const API = {
+      fetch: async (request: Request) => {
+        asked.push(new URL(request.url).pathname);
+        return Response.json(OFFLINE);
+      },
+    };
+
+    const response = await onRequest({ request: new Request('https://content.xahabcse.me/editor/abc'), env: { ASSETS: assets(), API } });
+
+    expect(response.status).toBe(503);
+    expect(asked).toEqual(['/api/site-status']);
+  });
+
   it('lets other methods through without asking for the status', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('should not be called');
