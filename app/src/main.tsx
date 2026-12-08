@@ -8,8 +8,10 @@ import './styles/tokens.css';
 import './styles/studio.css';
 import { applyInitialSky } from './lib/sky';
 import { clearChunkReloadFlag, reloadOnceForNewBuild } from './lib/chunk-reload';
+import { installMaintenanceReload } from './lib/maintenance-reload';
 
 applyInitialSky();
+installMaintenanceReload();
 
 // A tab left open across a deploy asks for chunk names the new build doesn't
 // have. Vite reports that here; reload once to get the new build instead of

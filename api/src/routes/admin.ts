@@ -19,6 +19,7 @@ import { authRequired } from "../middleware/auth-required";
 import { adminRequired } from "../middleware/admin-required";
 import { logAuthEvent } from "../lib/auth-events";
 import { deleteProfileImages } from "../lib/storage";
+import { parseSiteStatusInput, readSiteStatus, writeSiteStatus } from "../lib/site-status";
 
 const admin = new Hono<AppEnv>();
 
@@ -193,6 +194,21 @@ admin.get("/logs", adminRequired, async (c) => {
   const limit = Number.isFinite(raw) && raw > 0 ? Math.min(raw, MAX_LOG_LIMIT) : DEFAULT_LOG_LIMIT;
   const events = await listAuthEvents(c.env.DB, limit);
   return c.json({ events });
+});
+
+// Site status: while offline, the public API and every page of
+// content.xahabcse.me answer 503 maintenance (lib/site-status.ts); the admin
+// keeps working. body: { offline, messageBn?, messageEn?, until? }
+admin.get("/site-status", adminRequired, async (c) => {
+  return c.json(await readSiteStatus(c.env));
+});
+
+admin.put("/site-status", adminRequired, async (c) => {
+  const input = parseSiteStatusInput(await c.req.json().catch(() => null));
+  if (input === null) {
+    return c.json({ error: "INVALID_INPUT", message: "offline must be true or false, messages at most 300 characters, until a future date" }, 400);
+  }
+  return c.json(await writeSiteStatus(c.env, input));
 });
 
 export default admin;

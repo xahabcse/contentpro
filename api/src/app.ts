@@ -4,6 +4,7 @@ import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import authRoutes from "./routes/auth";
 import profileRoutes from "./routes/profile";
+import { maintenanceGate, readSiteStatus } from "./lib/site-status";
 
 // Cookie-based CORS (credentials: true) -- the session JWT travels as an
 // httpOnly cookie, not an Authorization header, so this is NOT the Bearer-token
@@ -43,6 +44,14 @@ export function createPublicApp(): Hono<AppEnv> {
       allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     }),
   );
+
+  // While the admin has the site offline every route but the status itself
+  // answers 503 maintenance. The status is read by the app's Pages middleware.
+  app.use("*", maintenanceGate);
+  app.get("/api/site-status", async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await readSiteStatus(c.env));
+  });
 
   app.route("/api/auth", authRoutes);
   app.route("/api/profile", profileRoutes);

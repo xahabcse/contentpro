@@ -238,3 +238,85 @@ describe('public app', () => {
     assert.equal(profile.status, 401);
   });
 });
+
+describe('site status', () => {
+  function memoryKv() {
+    const store = new Map<string, string>();
+    const writes: string[] = [];
+    const kv = {
+      get: async (key: string) => store.get(key) ?? null,
+      put: async (key: string, value: string) => {
+        writes.push(key);
+        store.set(key, value);
+      },
+    };
+    return { kv: kv as unknown as KVNamespace, writes, store };
+  }
+
+  function statusEnv() {
+    const { kv, writes, store } = memoryKv();
+    return { env: { ...env(), RATE_LIMIT_KV: kv }, writes, store };
+  }
+
+  async function adminCall(target: ReturnType<typeof statusEnv>['env'], method: string, body?: unknown) {
+    const headers: Record<string, string> = { 'X-Admin-Actor': 'owner@example.com' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    return createGatewayApp().request('/api/admin/site-status', { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, target, ctx);
+  }
+
+  it('reads as online until the admin changes it', async () => {
+    const { env: target } = statusEnv();
+
+    const res = await createPublicApp().request('/api/site-status', {}, target, ctx);
+
+    assert.equal(res.status, 200);
+    assert.equal(((await res.json()) as { offline: boolean }).offline, false);
+  });
+
+  it('takes the public API offline with 503 and Retry-After, in one KV write, and keeps the status open', async () => {
+    const { env: target, writes } = statusEnv();
+    const app = createPublicApp();
+
+    assert.equal((await adminCall(target, 'PUT', { offline: true, messageBn: 'কাজ চলছে', messageEn: 'Back soon' })).status, 200);
+
+    for (const [method, path] of [['GET', '/api/profile'], ['POST', '/api/auth/login'], ['GET', '/api/auth/me']]) {
+      const res = await app.request(path, { method }, target, ctx);
+      assert.equal(res.status, 503, path);
+      assert.equal(res.headers.get('Retry-After'), '3600', path);
+      assert.deepEqual(await res.json(), { code: 'maintenance', messageBn: 'কাজ চলছে', messageEn: 'Back soon', until: null }, path);
+    }
+    const status = await app.request('/api/site-status', {}, target, ctx);
+    assert.equal(status.status, 200);
+    assert.equal(((await status.json()) as { offline: boolean }).offline, true);
+    assert.equal((await app.request('/', {}, target, ctx)).status, 200);
+    assert.deepEqual(writes, ['site:status']);
+  });
+
+  it('keeps the admin working through the gateway while the site is offline', async () => {
+    const { env: target } = statusEnv();
+    await adminCall(target, 'PUT', { offline: true });
+
+    assert.equal((await createGatewayApp().request('/api/admin/overview', { headers: { 'X-Admin-Actor': 'owner@example.com' } }, target, ctx)).status, 200);
+    assert.equal((await adminCall(target, 'PUT', { offline: false })).status, 200);
+    assert.equal((await createPublicApp().request('/api/profile', {}, target, ctx)).status, 401);
+  });
+
+  it('cannot be changed from the public app, and refuses a bad body', async () => {
+    const { env: target, writes } = statusEnv();
+
+    const fromPublic = await createPublicApp().request('/api/admin/site-status', { method: 'PUT', headers: { 'X-Admin-Actor': 'owner@example.com', 'Content-Type': 'application/json' }, body: '{"offline":true}' }, target, ctx);
+    assert.equal(fromPublic.status, 404);
+    assert.equal((await adminCall(target, 'PUT', { offline: 'yes' })).status, 400);
+    assert.equal((await adminCall(target, 'PUT', { offline: true, until: '2000-01-01T00:00:00Z' })).status, 400);
+    assert.deepEqual(writes, []);
+  });
+
+  it('reads as online when the stored flag is unreadable or KV fails', async () => {
+    const { env: target, store } = statusEnv();
+    store.set('site:status', 'not json');
+    assert.equal((await createPublicApp().request('/api/profile', {}, target, ctx)).status, 401);
+
+    const failing = { ...env(), RATE_LIMIT_KV: { get: async () => { throw new Error('kv down'); } } as unknown as KVNamespace };
+    assert.equal((await createPublicApp().request('/api/profile', {}, failing, ctx)).status, 401);
+  });
+});
