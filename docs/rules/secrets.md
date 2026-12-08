@@ -17,7 +17,7 @@ _Last updated: 2026-11-15 · learning-এর `docs/rules/secrets-setup.md` §০
 | `worker.env` | `JWT_SECRET` | Worker secret `JWT_SECRET` (session)। এখনকার মান local docker-এর default |
 | `turnstile.env` | `VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Signup-এর bot check। এখনকার মান Cloudflare-এর public **test** key (সবসময় পাস করে)। Production-এ site key app-এর build-এ, secret Worker secret `TURNSTILE_SECRET_KEY` |
 | `resend.env` | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | যাচাই আর পাসওয়ার্ড বদলের mail। Key ফাঁকা মানে mail বন্ধ — seed করা demo account দিয়ে চলে। Production-এ Worker secret `RESEND_API_KEY` |
-| — | Cloudflare account (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`) | contentpro portfolio-র সাথে একই account (A)-এ চলে, তাই file একটাই: `D:/Exp-Work/protfolio/.secret/cloudflare.env` |
+| — | Cloudflare account (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`) | contentpro portfolio-র সাথে একই account (A)-এ চলে, তাই file একটাই: পাশের protfolio repo-র `../protfolio/.secret/cloudflare.env` |
 
 Production-এর আসল মান রাখতে চাইলে এই file-গুলোতেই রাখো (test মানের বদলে); local docker-এর জন্য আলাদা কিছু লাগে না, কারণ `docker-compose.yml`-এ প্রতিটা variable-এর default আছে।
 
@@ -27,8 +27,8 @@ Production-এর আসল মান রাখতে চাইলে এই fil
 # Git Bash, এই repo-র folder থেকে
 set -a; . .secret/resend.env; set +a
 
-# Cloudflare-এর command (wrangler): portfolio-র file, পুরো path দিয়ে
-set -a; . D:/Exp-Work/protfolio/.secret/cloudflare.env; set +a
+# Cloudflare-এর command (wrangler): পাশের protfolio repo-র file
+set -a; . ../protfolio/.secret/cloudflare.env; set +a
 ```
 
 - **মান কখনো দেখাবে না** — `cat`, `echo`, log, commit message, chat বা screenshot-এ নয়।

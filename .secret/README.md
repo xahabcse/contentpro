@@ -19,6 +19,6 @@ for f in .secret/*.env.example; do [ -f "${f%.example}" ] || cp "$f" "${f%.examp
 | `turnstile.env` | `VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | আছে |
 | `resend.env` | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | আছে |
 
-Cloudflare account credentials: D:/Exp-Work/protfolio/.secret/cloudflare.env (account A, shared).
+Cloudflare account credentials: ../protfolio/.secret/cloudflare.env (the protfolio repo next to this one; account A, shared).
 
 পুরো নিয়ম (load করার command, কী করা যাবে না): [docs/rules/secrets.md](../docs/rules/secrets.md)।

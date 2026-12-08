@@ -49,7 +49,7 @@ node scripts/render.js posts/2026-07-http-query-method
 
 4. **Playwright artifacts go in `.playwright-mcp/`.** The playwright MCP is configured with `--output-dir .playwright-mcp` (see `.mcp.json`), so **pass a BARE filename** to `browser_take_screenshot` (e.g. `post-preview.png`) — never add a `.playwright-mcp/` path prefix yourself (a bare name leaks to the repo root, a prefixed name double-nests).
 
-5. **Credentials — local copy in `.secret/`, never printed.** There is no `.env.example`. The gitignored `.secret/` holds one file per service (`worker.env`, `turnstile.env`, `resend.env`); Cloudflare account credentials are shared with the portfolio and live in `D:/Exp-Work/protfolio/.secret/cloudflare.env`. Load a file into the environment right before the command that needs it and never echo a value. Full table and load commands: [docs/rules/secrets.md](docs/rules/secrets.md).
+5. **Credentials — local copy in `.secret/`, never printed.** There is no `.env.example`. The gitignored `.secret/` holds one file per service (`worker.env`, `turnstile.env`, `resend.env`); Cloudflare account credentials are shared with the portfolio and live in `../protfolio/.secret/cloudflare.env`. Load a file into the environment right before the command that needs it and never echo a value. Full table and load commands: [docs/rules/secrets.md](docs/rules/secrets.md).
 
 ## ContentPro Web App
 
@@ -57,13 +57,13 @@ The web app is implemented under `app/` and `api/`. Its account and profile data
 
 ### Admin lives at admin.xahabcse.me (since 2026-11-14)
 
-Cardstock has no admin UI of its own any more. One admin at **admin.xahabcse.me** (portfolio repo, `Web/portfolio-admin-react`, pages under `src/pages/cardstock/`) runs the portfolio, NewsPortal and Cardstock. Standing rules: `D:\Exp-Work\protfolio\docs\rules\unified-admin.md` (the finished plan is in the portfolio repo's git history: `git show 77f5466:docs/plan/unified-admin.md`).
+Cardstock has no admin UI of its own any more. One admin at **admin.xahabcse.me** (portfolio repo, `web/portfolio-admin-react`, pages under `src/pages/cardstock/`) runs the portfolio, NewsPortal and Cardstock. Standing rules: `../protfolio/docs/rules/unified-admin.md` (the finished plan is in the portfolio repo's git history: `git show 77f5466:docs/plan/unified-admin.md`).
 
 - **How it reaches Cardstock:** the portfolio API (`portfolio-api-hono`) checks the admin's own login, then calls this Worker over a Cloudflare service binding to the named entrypoint `AdminGateway` (`api/src/index.ts` → `api/src/admin-gateway.ts`), sending `X-Admin-Actor: <admin email>`. The gateway maps that email to a verified account on `ADMIN_EMAILS` and runs the normal `routes/admin.ts` as it. Keep `ADMIN_EMAILS`: the gateway depends on it.
 - **The public API has no `/api/admin`.** `api/src/app.ts` (`createPublicApp`) mounts only auth and profile; `/api/admin/*` is 404 there. Never mount `routes/admin.ts` on the public app again, and never trust `X-Admin-Actor` anywhere except inside `admin-gateway.ts`.
 - **An admin delete keeps the row.** `DELETE /api/admin/users/:id` sets `users.status = 404` and ends the account's sessions; every user lookup filters `status <> 404`. Only Cleanup (`/api/admin/cleanup/*`, admin.xahabcse.me → Cardstock → System → Cleanup) restores the account or deletes it for good, profile images first. A signup with a deleted account's email gets `409 EMAIL_IN_USE` until then. Status values match the portfolio and NewsPortal: Active `1`, Inactive `-1`, Deleted `404`.
 - **The app has no admin code left.** `/admin`, like any unknown address, falls to the catch-all route and shows the plain 404 (`app/src/pages/NotFoundPage.tsx`). Keep that 404 page.
-- **Changing an admin endpoint:** edit `api/src/routes/admin.ts` here, keep `api/test/admin-gateway.test.ts` green (`npm test` in `api/`), deploy by pushing `main`; then update the matching page in the portfolio repo (`Web/portfolio-admin-react/src/pages/cardstock/`, types in `src/lib/hub/types.ts`).
+- **Changing an admin endpoint:** edit `api/src/routes/admin.ts` here, keep `api/test/admin-gateway.test.ts` green (`npm test` in `api/`), deploy by pushing `main`; then update the matching page in the portfolio repo (`web/portfolio-admin-react/src/pages/cardstock/`, types in `src/lib/hub/types.ts`).
 
 ### Agents (`.claude/agents/`)
 

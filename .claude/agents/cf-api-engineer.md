@@ -138,7 +138,7 @@ The admin UI is not in this repo. admin.xahabcse.me (portfolio repo) calls this 
 
 - Never mount `routes/admin.ts` on the public app; `/api/admin/*` must stay 404 there (`test/admin-gateway.test.ts` checks it).
 - Never read `X-Admin-Actor` outside `admin-gateway.ts`: the header is trusted only because nothing but the binding can reach that entrypoint.
-- After changing an admin route, update the portfolio page that shows it (`Web/portfolio-admin-react/src/pages/cardstock/`, types in `src/lib/hub/types.ts`).
+- After changing an admin route, update the portfolio page that shows it (`web/portfolio-admin-react/src/pages/cardstock/`, types in `src/lib/hub/types.ts`).
 
 ### Protected + verified route pattern
 
