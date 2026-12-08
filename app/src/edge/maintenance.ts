@@ -125,6 +125,7 @@ export function maintenanceResponse(status: SiteStatus, method: string, now = Da
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'Cloudflare-CDN-Cache-Control': 'no-store',
+      'X-Site-Status': 'maintenance',
       'Retry-After': String(retryAfterSeconds(status.until, now)),
       'X-Robots-Tag': 'noindex',
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",

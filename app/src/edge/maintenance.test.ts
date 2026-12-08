@@ -41,6 +41,7 @@ describe('maintenance middleware', () => {
       expect(response.headers.get('cache-control'), path).toBe('no-store');
       expect(response.headers.get('x-frame-options'), path).toBe('DENY');
       expect(response.headers.get('cloudflare-cdn-cache-control'), path).toBe('no-store');
+      expect(response.headers.get('x-site-status'), path).toBe('maintenance');
       const html = await response.text();
       expect(html, path).toContain('Scheduled maintenance');
       expect(html, path).toContain('Moving to a new server.');
